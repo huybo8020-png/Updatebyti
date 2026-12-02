@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head><base href="https://namh54381-oss.github.io/">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0615">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>AIMLOCK - NAM VIP PRO</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@400;600;700;800&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', 'Segoe UI', Arial, sans-serif;
+            background: #0a0615;
+            color: #f1eaf7;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            padding: 16px;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(ellipse at 10% 20%, rgba(124,58,237,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 90% 80%, rgba(192,132,252,0.05) 0%, transparent 60%);
+        }
+        .app { width: 100%; max-width: 450px; position: relative; }
+
+        .skull-container { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: hidden; }
+        .skull { position: absolute; font-size: 28px; opacity: 0.08; animation: skullFall linear infinite; pointer-events: none; }
+        @keyframes skullFall { 0% { transform: translateY(-60px) rotate(0deg); opacity: 0.12; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0.02; } }
+
+        #loginScreen {
+            background: linear-gradient(180deg, rgba(18,10,35,0.97), rgba(8,4,18,0.98));
+            border: 1px solid rgba(139,92,246,0.15);
+            border-radius: 32px;
+            padding: 40px 28px 32px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+            position: relative;
+            z-index: 1;
+            backdrop-filter: blur(20px);
+        }
+        #loginScreen .logo { font-size: 72px; display: block; margin-bottom: 4px; text-shadow: 0 0 40px rgba(139,92,246,0.3); }
+        #loginScreen h1 { 
+            font-family: 'Orbitron', monospace;
+            color: #c084fc; font-size: 28px; margin: 4px 0;
+            letter-spacing: 4px; text-shadow: 0 0 30px rgba(139,92,246,0.2);
+        }
+        #loginScreen .sub { color: #8a7a9e; font-size: 13px; margin-bottom: 24px; letter-spacing: 3px; font-weight: 600; text-transform: uppercase; }
+        
+        .input-wrap { 
+            display: flex; background: rgba(10,6,21,0.8); 
+            border: 1px solid rgba(139,92,246,0.2); border-radius: 16px; 
+            padding: 4px 16px 4px 20px; margin-bottom: 14px;
+            flex-direction: column; transition: border-color 0.3s;
+        }
+        .input-wrap:focus-within { border-color: rgba(139,92,246,0.5); }
+        .input-wrap input { 
+            width: 100%; background: none; border: 0; color: #fff; 
+            font-size: 16px; padding: 16px 0; outline: 0; font-weight: 500;
+        }
+        .input-wrap input::placeholder { color: #4a3a5e; }
+        
+        .input-wrap .contact-hint {
+            display: flex; align-items: center; justify-content: center;
+            gap: 8px; padding: 10px 0 14px 0;
+            border-top: 1px solid rgba(139,92,246,0.08);
+            font-size: 12px; color: #6a5a7e;
+        }
+        .input-wrap .contact-hint a {
+            color: #c084fc; text-decoration: none; font-weight: 700;
+            display: flex; align-items: center; gap: 6px; transition: .3s;
+            padding: 6px 16px; border-radius: 10px;
+            background: rgba(139,92,246,0.1); font-size: 13px;
+        }
+        .input-wrap .contact-hint a:hover { background: rgba(139,92,246,0.2); transform: scale(1.02); }
+        .input-wrap .contact-hint .tiktok-icon { font-size: 18px; }
+        
+        .btn-primary { 
+            width: 100%; padding: 18px; border: 0; border-radius: 16px; 
+            background: linear-gradient(135deg, #7c3aed, #4c1d95); 
+            color: #fff; font-weight: 800; font-size: 18px; 
+            cursor: pointer; transition: .3s; letter-spacing: 1px;
+            box-shadow: 0 4px 20px rgba(124,58,237,0.3);
+        }
+        .btn-primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(124,58,237,0.4); }
+        .btn-primary:active { transform: scale(0.98); }
+        
+        .status { margin-top: 16px; color: #6a5a7e; font-size: 14px; min-height: 24px; font-weight: 500; }
+        .status.error { color: #ff6b8a; }
+        .status.success { color: #a78bfa; }
+
+        #mainApp { display: none; position: relative; z-index: 1; }
+
+        .topbar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0 18px; }
+        .topbar .brand { 
+            font-family: 'Orbitron', monospace; font-size: 20px; 
+            font-weight: 900; color: #c084fc; letter-spacing: 2px;
+        }
+        .topbar .logout-btn { 
+            background: rgba(255,0,0,0.08); border: 1px solid rgba(255,107,138,0.15); 
+            border-radius: 12px; padding: 8px 18px; color: #ff6b8a; 
+            font-size: 13px; font-weight: 700; cursor: pointer; transition: .3s; 
+        }
+        .topbar .logout-btn:hover { background: rgba(255,0,0,0.15); }
+
+        .account-card { 
+            background: linear-gradient(135deg, rgba(18,10,35,0.85), rgba(8,4,18,0.92)); 
+            border: 1px solid rgba(139,92,246,0.12); border-radius: 24px; 
+            padding: 20px 24px; display: flex; align-items: center; 
+            gap: 16px; margin-bottom: 14px; backdrop-filter: blur(10px);
+        }
+        .avatar { 
+            width: 60px; height: 60px; border-radius: 50%; 
+            background: linear-gradient(135deg, rgba(139,92,246,0.3), rgba(8,4,18,0.9)); 
+            border: 2px solid rgba(139,92,246,0.3); 
+            display: flex; align-items: center; justify-content: center; 
+            font-size: 28px; flex-shrink: 0; 
+        }
+        .account-info { flex: 1; }
+        .account-info h2 { font-size: 18px; color: #f0e8f5; font-weight: 700; }
+        .account-info .vip { color: #c084fc; font-weight: 700; font-size: 14px; }
+        .account-info .expire { color: #8a7a9e; font-size: 12px; }
+        
+        .countdown-box {
+            background: linear-gradient(135deg, rgba(139,92,246,0.15), rgba(76,29,149,0.1));
+            border: 1px solid rgba(192,132,252,0.3);
+            border-radius: 14px;
+            padding: 10px 14px;
+            margin-top: 8px;
+            min-width: 110px;
+            text-align: center;
+        }
+        .countdown-box .cd-label {
+            font-size: 9px; color: #8a7a9e; text-transform: uppercase;
+            letter-spacing: 1px; font-weight: 700; margin-bottom: 3px;
+        }
+        .countdown-box .cd-time {
+            font-family: 'Orbitron', monospace;
+            font-size: 13px; font-weight: 900;
+            color: #4ade80; letter-spacing: 0.5px; line-height: 1.2;
+        }
+        .countdown-progress {
+            width: 100%; height: 5px; margin-top: 8px;
+            overflow: hidden; border-radius: 999px;
+            background: rgba(192,132,252,0.16);
+            border: 1px solid rgba(192,132,252,0.12);
+        }
+        .countdown-progress-fill {
+            display: block; width: 100%; height: 100%;
+            border-radius: inherit;
+            background: linear-gradient(90deg, #8b5cf6, #c084fc);
+            box-shadow: 0 0 8px rgba(192,132,252,0.35);
+            transition: width 0.8s linear, background 0.3s ease;
+        }
+        .countdown-box.warning .countdown-progress-fill {
+            background: linear-gradient(90deg, #d97706, #fbbf24);
+            box-shadow: 0 0 8px rgba(245,158,11,0.3);
+        }
+        .countdown-box.danger .countdown-progress-fill {
+            background: linear-gradient(90deg, #e11d48, #ff6b8a);
+            box-shadow: 0 0 8px rgba(255,107,138,0.35);
+        }
+        .countdown-caption {
+            display: block; margin-top: 4px; text-align: right;
+            color: #8a7a9e; font-size: 8px; font-weight: 700;
+            letter-spacing: 0.4px;
+        }
+        .countdown-box.warning .cd-time { color: #f59e0b; animation: pulseWarning 1s infinite; }
+        .countdown-box.danger .cd-time { color: #ff6b8a; animation: pulseDanger 0.5s infinite; }
+        @keyframes pulseWarning { 0%, 100% { opacity: 1; } 50% { opacity: 0.6; } }
+        @keyframes pulseDanger { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.7; transform: scale(1.05); } }
+
+        .stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin: 12px 0; }
+        .stat-card { 
+            background: rgba(18,10,35,0.6); border: 1px solid rgba(139,92,246,0.06); 
+            border-radius: 16px; padding: 14px 8px; text-align: center; 
+            cursor: pointer; transition: .2s; backdrop-filter: blur(5px);
+        }
+        .stat-card:hover { border-color: rgba(139,92,246,0.2); transform: translateY(-2px); }
+        .stat-card .num { font-size: 26px; font-weight: 900; color: #c084fc; }
+        .stat-card .label { color: #6a5a7e; font-size: 10px; text-transform: uppercase; letter-spacing: 1px; font-weight: 600; }
+
+        .gaming-strip { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin: 12px 0; }
+        .gaming-chip { 
+            background: rgba(18,10,35,0.6); border: 1px solid rgba(139,92,246,0.06); 
+            border-radius: 14px; padding: 12px 8px; text-align: center; backdrop-filter: blur(5px);
+        }
+        .gaming-chip .lamp { 
+            width: 8px; height: 8px; border-radius: 50%; 
+            display: inline-block; margin-bottom: 4px; animation: pulse 2s infinite;
+        }
+        @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .gaming-chip .lamp.green { background: #a78bfa; box-shadow: 0 0 12px rgba(167,139,250,0.4); }
+        .gaming-chip .lamp.gold { background: #c084fc; box-shadow: 0 0 12px rgba(192,132,252,0.4); }
+        .gaming-chip .lamp.red { background: #7c3aed; box-shadow: 0 0 12px rgba(124,58,237,0.4); }
+        .gaming-chip b { display: block; font-size: 11px; color: #f0e8f5; letter-spacing: 1px; font-weight: 700; }
+        .gaming-chip small { font-size: 9px; color: #5a4a6e; }
+
+        .ff-status { text-align: center; padding: 14px; background: rgba(139,92,246,0.04); border-radius: 14px; border: 1px dashed rgba(139,92,246,0.12); margin: 12px 0; }
+        .ff-status .mode { font-size: 18px; font-weight: 700; color: #c084fc; font-family: 'Orbitron', monospace; letter-spacing: 2px; }
+
+        .ff-section { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .ff-btn { 
+            padding: 16px; border: 2px solid rgba(139,92,246,0.12); 
+            border-radius: 16px; background: rgba(18,10,35,0.5); 
+            color: #f0e8f5; font-weight: 700; font-size: 15px; 
+            cursor: pointer; transition: .3s; text-align: center; backdrop-filter: blur(5px);
+        }
+        .ff-btn:hover { transform: scale(1.02); border-color: rgba(139,92,246,0.3); }
+        .ff-btn.active { 
+            border-color: #c084fc; background: rgba(139,92,246,0.15); 
+            box-shadow: 0 0 40px rgba(139,92,246,0.08);
+        }
+        .ff-btn .icon { font-size: 28px; display: block; margin-bottom: 4px; }
+        .ff-btn .sub { font-size: 11px; color: #6a5a7e; font-weight: 400; }
+
+        .section-title { 
+            text-align: center; color: #c084fc; font-size: 14px; 
+            margin: 24px 0 14px; letter-spacing: 3px; font-weight: 900; 
+            text-transform: uppercase; 
+            border-bottom: 1px solid rgba(139,92,246,0.08); 
+            padding-bottom: 12px; font-family: 'Orbitron', monospace;
+        }
+        .section-title .sub { font-size: 10px; color: #4a3a5e; font-weight: 400; letter-spacing: 1px; display: block; margin-top: 2px; }
+
+        .module-radio { 
+            display: flex; align-items: center; gap: 14px; 
+            background: rgba(18,10,35,0.5); 
+            border: 2px solid rgba(139,92,246,0.06); 
+            border-radius: 14px; padding: 12px 16px; 
+            margin-bottom: 8px; cursor: pointer; transition: .3s; backdrop-filter: blur(5px);
+        }
+        .module-radio:hover { border-color: rgba(139,92,246,0.15); }
+        .module-radio.active { 
+            border-color: #c084fc; background: rgba(139,92,246,0.08); 
+            box-shadow: 0 0 40px rgba(139,92,246,0.04);
+        }
+        .module-radio .radio { 
+            width: 20px; height: 20px; border-radius: 50%; 
+            border: 2px solid #4a3a5e; flex-shrink: 0; 
+            display: flex; align-items: center; justify-content: center; transition: .3s; 
+        }
+        .module-radio.active .radio { border-color: #c084fc; }
+        .module-radio .radio .dot { 
+            width: 10px; height: 10px; border-radius: 50%; 
+            background: #c084fc; transform: scale(0); transition: .3s; 
+        }
+        .module-radio.active .radio .dot { transform: scale(1); }
+        .module-radio .info h4 { font-size: 14px; color: #f0e8f5; font-weight: 700; }
+        .module-radio .info p { font-size: 12px; color: #6a5a7e; margin-top: 2px; }
+        .module-radio .badge { 
+            margin-left: auto; font-size: 10px; padding: 4px 14px; 
+            border-radius: 20px; background: rgba(139,92,246,0.06); 
+            color: #5a4a6e; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .module-radio.active .badge { background: rgba(192,132,252,0.15); color: #c084fc; }
+
+        .optimize-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin: 12px 0; }
+        .optimize-item { 
+            background: rgba(18,10,35,0.5); 
+            border: 2px solid rgba(139,92,246,0.06); 
+            border-radius: 14px; padding: 14px 10px; 
+            text-align: center; cursor: pointer; transition: .3s; backdrop-filter: blur(5px);
+        }
+        .optimize-item:hover { border-color: rgba(139,92,246,0.15); }
+        .optimize-item.active { 
+            border-color: #c084fc; background: rgba(139,92,246,0.08); 
+            box-shadow: 0 0 30px rgba(139,92,246,0.04);
+        }
+        .optimize-item .icon { font-size: 28px; display: block; margin-bottom: 4px; }
+        .optimize-item .name { font-size: 12px; font-weight: 700; color: #f0e8f5; }
+        .optimize-item .status { font-size: 9px; color: #4a3a5e; margin-top: 2px; display: block; font-weight: 600; }
+        .optimize-item.active .status { color: #a78bfa; }
+
+        /* ===== NÚT KÍCH HOẠT DUY NHẤT - TO, RÕ ===== */
+        .btn-activate-main {
+            display: block; width: 100%; padding: 22px; margin-top: 20px;
+            border: 2px solid rgba(192,132,252,0.4);
+            border-radius: 18px;
+            background: linear-gradient(135deg, #7c3aed, #4c1d95); 
+            color: #fff; font-weight: 900; font-size: 20px; 
+            cursor: pointer; text-align: center; transition: .3s;
+            letter-spacing: 2px; text-transform: uppercase;
+            box-shadow: 0 6px 30px rgba(124,58,237,0.4);
+            position: relative; overflow: hidden;
+        }
+        .btn-activate-main::before {
+            content: ''; position: absolute; top: -50%; left: -50%;
+            width: 200%; height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255,255,255,0.08), transparent);
+            transform: rotate(45deg); animation: shimmer 3s infinite;
+        }
+        @keyframes shimmer {
+            0% { transform: translateX(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) rotate(45deg); }
+        }
+        .btn-activate-main:hover { 
+            transform: translateY(-3px) scale(1.02); 
+            box-shadow: 0 10px 45px rgba(124,58,237,0.5);
+        }
+        .btn-activate-main:active { transform: scale(0.98); }
+        .btn-activate-main .icon { font-size: 22px; margin-right: 10px; }
+
+        .tiktok-btn { 
+            display: block; width: 100%; padding: 14px; margin-top: 12px; 
+            border: 1px solid rgba(254,44,85,0.3); border-radius: 16px; 
+            background: linear-gradient(135deg, rgba(254,44,85,0.1), rgba(37,244,238,0.05)); 
+            color: #f0e8f5; 
+            font-weight: 700; font-size: 14px; cursor: pointer; 
+            text-align: center; transition: .3s; text-decoration: none; backdrop-filter: blur(5px);
+        }
+        .tiktok-btn:hover { 
+            border-color: #fe2c55; 
+            background: linear-gradient(135deg, rgba(254,44,85,0.2), rgba(37,244,238,0.1));
+            transform: translateY(-2px); 
+        }
+        .tiktok-btn .icon { font-size: 18px; margin-right: 8px; }
+
+        .toast { 
+            position: fixed; bottom: 30px; left: 50%; 
+            transform: translateX(-50%) translateY(100px); 
+            background: rgba(10,6,20,0.95); 
+            border: 1px solid rgba(139,92,246,0.15); 
+            border-radius: 16px; padding: 14px 24px; color: #fff; 
+            font-weight: 600; opacity: 0; transition: .4s; z-index: 999; 
+            text-align: center; max-width: 90%; 
+            backdrop-filter: blur(20px); font-size: 14px;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+        .toast.success { border-color: rgba(167,139,250,0.3); }
+        .toast.error { border-color: rgba(255,107,138,0.3); }
+
+        /* ===== MODAL KÍCH HOẠT - CÓ NÚT MỞ GAME BÊN TRONG ===== */
+        .modal-overlay { 
+            position: fixed; inset: 0; z-index: 1000; 
+            background: rgba(0,0,0,0.85); backdrop-filter: blur(20px);
+            display: none; align-items: center; justify-content: center; padding: 20px; 
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-box { 
+            background: linear-gradient(180deg, rgba(18,10,35,0.98), rgba(8,4,18,0.98)); 
+            border: 1px solid rgba(139,92,246,0.12); border-radius: 28px; 
+            padding: 28px; max-width: 480px; width: 100%; max-height: 80vh; 
+            overflow-y: auto; animation: fadeIn .4s ease; 
+            position: relative; box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+        }
+        @keyframes fadeIn { from { opacity: 0; transform: scale(0.95) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+        .modal-box .close { 
+            position: sticky; top: 0; float: right; background: none; 
+            border: 0; color: #fff; font-size: 24px; cursor: pointer; 
+            z-index: 2; opacity: 0.4; transition: .3s;
+        }
+        .modal-box .close:hover { opacity: 0.8; }
+        .modal-box h2 { 
+            color: #c084fc; margin-bottom: 16px; text-align: center;
+            font-family: 'Orbitron', monospace; letter-spacing: 2px; font-size: 20px;
+        }
+        .modal-box .code-container {
+            background: rgba(10,6,21,0.8); padding: 16px 20px;
+            border-radius: 16px; border: 1px solid rgba(139,92,246,0.06); 
+            margin-bottom: 16px; max-height: 320px; overflow-y: auto;
+            font-family: 'Courier New', monospace; font-size: 11px;
+            color: #a78bfa; white-space: pre-wrap; word-break: break-all; line-height: 1.7;
+        }
+        .modal-box .code-container .line {
+            opacity: 0; animation: typeLine 0.25s ease forwards;
+        }
+        @keyframes typeLine {
+            0% { opacity: 0; transform: translateX(-8px); }
+            100% { opacity: 1; transform: translateX(0); }
+        }
+        .modal-box .success-text {
+            color: #4ade80; font-weight: 800; font-size: 20px; 
+            text-align: center; margin: 16px 0 20px; letter-spacing: 1px;
+        }
+        
+        /* Nút MỞ GAME trong modal */
+        .modal-box .btn-open-game {
+            display: block; width: 100%; padding: 18px; margin-top: 4px;
+            border: 2px solid rgba(74,222,128,0.4); border-radius: 16px;
+            background: linear-gradient(135deg, #059669, #047857); 
+            color: #fff; font-weight: 900; font-size: 18px; 
+            cursor: pointer; transition: .3s; text-align: center;
+            letter-spacing: 2px; text-transform: uppercase;
+            box-shadow: 0 6px 30px rgba(5,150,105,0.4);
+        }
+        .modal-box .btn-open-game:hover { 
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 10px 40px rgba(5,150,105,0.5); 
+        }
+        .modal-box .btn-open-game .game-icon { font-size: 22px; margin-right: 10px; }
+        .modal-box .btn-open-game .mode-text {
+            display: block; color: #4ade80; font-size: 13px;
+            margin-top: 4px; letter-spacing: 1px; font-weight: 700;
+        }
+        
+        /* Nút đóng trong modal */
+        .modal-box .btn-close-modal {
+            display: block; width: 100%; padding: 14px; margin-top: 10px;
+            border: 1px solid rgba(139,92,246,0.2); border-radius: 14px;
+            background: rgba(139,92,246,0.08);
+            color: #a78bfa; font-weight: 700; font-size: 14px; 
+            cursor: pointer; transition: .3s; text-align: center;
+            letter-spacing: 1px;
+        }
+        .modal-box .btn-close-modal:hover { 
+            background: rgba(139,92,246,0.15);
+            border-color: rgba(139,92,246,0.3);
+        }
+
+        /* ===== MÀN HÌNH KICK ===== */
+        .kick-overlay {
+            position: fixed; inset: 0; z-index: 2000;
+            background: rgba(0,0,0,0.95); backdrop-filter: blur(20px);
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .kick-overlay.show { display: flex; }
+        .kick-box {
+            background: linear-gradient(180deg, rgba(18,10,35,0.98), rgba(8,4,18,0.98));
+            border: 2px solid rgba(255,107,138,0.3); border-radius: 28px;
+            padding: 40px 28px; max-width: 400px; width: 100%;
+            text-align: center; animation: fadeIn .4s ease;
+            box-shadow: 0 30px 80px rgba(255,0,0,0.2);
+        }
+        .kick-box .icon { font-size: 64px; display: block; margin-bottom: 16px; }
+        .kick-box h2 {
+            color: #ff6b8a; font-family: 'Orbitron', monospace;
+            font-size: 22px; margin-bottom: 12px; letter-spacing: 2px;
+        }
+        .kick-box p { color: #8a7a9e; font-size: 14px; line-height: 1.6; margin-bottom: 24px; }
+        .kick-box .btn-back {
+            display: block; width: 100%; padding: 16px;
+            border: none; border-radius: 16px;
+            background: linear-gradient(135deg, #7c3aed, #4c1d95);
+            color: #fff; font-weight: 800; font-size: 16px;
+            cursor: pointer; transition: .3s; letter-spacing: 1px;
+        }
+        .kick-box .btn-back:hover { transform: translateY(-2px); }
+        .kick-box .tiktok-contact {
+            display: block; margin-top: 12px; padding: 12px;
+            border: 1px solid rgba(254,44,85,0.3);
+            border-radius: 14px;
+            background: linear-gradient(135deg, rgba(254,44,85,0.1), rgba(37,244,238,0.05));
+            color: #f0e8f5; font-weight: 700; font-size: 13px;
+            text-decoration: none; transition: .3s;
+        }
+        .kick-box .tiktok-contact:hover {
+            border-color: #fe2c55;
+            background: linear-gradient(135deg, rgba(254,44,85,0.2), rgba(37,244,238,0.1));
+        }
+
+        @media (max-width: 430px) {
+            .account-card { flex-wrap: wrap; padding: 16px 18px; gap: 10px; }
+            .avatar { width: 48px; height: 48px; font-size: 20px; }
+            .account-info h2 { font-size: 16px; }
+            .stat-card .num { font-size: 20px; }
+            .ff-btn { font-size: 13px; padding: 12px; }
+            .optimize-grid { gap: 8px; }
+            .optimize-item { padding: 12px 6px; }
+            #loginScreen { padding: 28px 18px 24px; }
+            #loginScreen .logo { font-size: 56px; }
+            #loginScreen h1 { font-size: 22px; }
+            .btn-activate-main { font-size: 17px; padding: 18px; }
+            .countdown-box { min-width: 90px; padding: 8px 10px; }
+            .countdown-box .cd-time { font-size: 11px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="skull-container" id="skullContainer"></div>
+
+    <div class="app">
+        <div id="toast" class="toast"></div>
+
+        <!-- ===== LOGIN SCREEN ===== -->
+        <div id="loginScreen">
+            <span class="logo">💀</span>
+            <h1>AIMLOCK</h1>
+            <div class="sub">NAM MẮT MÈO</div>
+            
+            <div class="input-wrap">
+                <input id="keyInput" type="text" placeholder="Nhập key để kích hoạt..." autocomplete="off">
+                <div class="contact-hint">
+                    <span>💡 Chưa có key?</span>
+                    <a href="https://www.tiktok.com/@huy.bac200" target="_blank">
+                        <span class="tiktok-icon">🎵</span>
+                        MUA KEY TẠI TIKTOK @huy.bac200
+                    </a>
+                </div>
+            </div>
+            <button class="btn-primary" id="activateBtn">🔑 KÍCH HOẠT</button>
+            <div class="status" id="loginStatus">Nhập key để kích hoạt</div>
+        </div>
+
+        <!-- ===== MAIN APP ===== -->
+        <div id="mainApp">
+            <div class="topbar">
+                <div class="brand">💀 AIMLOCK</div>
+                <button class="logout-btn" id="topbarLogoutBtn">🚪 Đăng xuất</button>
+            </div>
+
+            <div class="account-card">
+                <div class="avatar">👤</div>
+                <div class="account-info">
+                    <h2 id="userName">NAM VIP PRO</h2>
+                    <div class="vip" id="vipPlan">💎 VIP PRO</div>
+                    <div class="expire" id="expireDate">HSD: --/--/----</div>
+                </div>
+                <div class="countdown-box" id="countdownBox">
+                    <div class="cd-label">⏱️ Còn lại</div>
+                    <div class="cd-time" id="countdownText">00:00:00:00</div>
+                    <div class="countdown-progress" role="progressbar" aria-label="Thời gian key còn lại" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100">
+                        <span class="countdown-progress-fill" id="countdownProgressFill"></span>
+                    </div>
+                    <span class="countdown-caption" id="countdownPercent">100% thời gian</span>
+                </div>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card" id="statOnlineCard"><div class="num" id="statOnline">128</div><div class="label">Online</div></div>
+                <div class="stat-card" id="statKeysCard"><div class="num" id="statKeys">0</div><div class="label">Keys</div></div>
+                <div class="stat-card" id="statTodayCard"><div class="num" id="statToday">12</div><div class="label">Today</div></div>
+            </div>
+
+            <div class="gaming-strip">
+                <div class="gaming-chip"><span class="lamp green"></span><b>CORE ONLINE</b><small>Secure session</small></div>
+                <div class="gaming-chip"><span class="lamp gold"></span><b>VIP BOOST</b><small>Priority mode</small></div>
+                <div class="gaming-chip"><span class="lamp red"></span><b>LOW PING</b><small>Stable link</small></div>
+            </div>
+
+            <div class="ff-status">
+                <div class="mode" id="ffModeDisplay">🎮 FF THƯỜNG</div>
+            </div>
+
+            <div class="ff-section">
+                <button class="ff-btn active" id="ffNormal"><span class="icon">🎮</span>FF THƯỜNG<span class="sub">Tiêu chuẩn</span></button>
+                <button class="ff-btn" id="ffMax"><span class="icon">🔥</span>FF MAX<span class="sub">Hiệu năng tối đa</span></button>
+            </div>
+
+            <div class="section-title">
+                ⚡ MODULES
+                <span class="sub">Chọn 1 module duy nhất</span>
+            </div>
+
+            <div id="moduleList">
+                <div class="module-radio" data-module="nhetam">
+                    <div class="radio"><span class="dot"></span></div>
+                    <div class="info"><h4>🌸 NHẸ TÂM</h4><p>Giảm rung, mượt thao tác</p></div>
+                    <span class="badge">STANDBY</span>
+                </div>
+                <div class="module-radio active" data-module="aimlockhead">
+                    <div class="radio"><span class="dot"></span></div>
+                    <div class="info"><h4>🎯 AIMLOCK HEAD</h4><p>Hỗ trợ ngắm bắn chính xác</p></div>
+                    <span class="badge">ACTIVE</span>
+                </div>
+                <div class="module-radio" data-module="bamdau">
+                    <div class="radio"><span class="dot"></span></div>
+                    <div class="info"><h4>💀 BÁM ĐẦU</h4><p>Bám đầu đối thủ khi combat</p></div>
+                    <span class="badge">STANDBY</span>
+                </div>
+                <div class="module-radio" data-module="regvip">
+                    <div class="radio"><span class="dot"></span></div>
+                    <div class="info"><h4>⭐ REG VIP</h4><p>Đăng ký VIP tự động</p></div>
+                    <span class="badge">STANDBY</span>
+                </div>
+            </div>
+
+            <div class="section-title">
+                ⚙️ TỐI ƯU MÁY
+                <span class="sub">Bật/tắt tùy chọn</span>
+            </div>
+
+            <div class="optimize-grid" id="optimizeGrid">
+                <div class="optimize-item active" data-opt="sensitivity">
+                    <span class="icon">🎯</span><span class="name">Sensitivity</span><span class="status">ON</span>
+                </div>
+                <div class="optimize-item active" data-opt="fps">
+                    <span class="icon">⚡</span><span class="name">Tăng FPS</span><span class="status">ON</span>
+                </div>
+                <div class="optimize-item active" data-opt="chongrung">
+                    <span class="icon">🛡️</span><span class="name">Chống rung</span><span class="status">ON</span>
+                </div>
+            </div>
+
+            <!-- ===== CHỈ CÓ 1 NÚT KÍCH HOẠT DUY NHẤT ===== -->
+            <button class="btn-activate-main" id="activateCodeBtn">
+                <span class="icon">⚡</span>KÍCH HOẠT
+            </button>
+
+            <a class="tiktok-btn" href="https://www.tiktok.com/@huybac.bac200" target="_blank">
+                <span class="icon">🎵</span>TIK TOK @huybac.bac200
+            </a>
+        </div>
+    </div>
+
+    <!-- ===== MODAL KÍCH HOẠT (CÓ MỞ GAME BÊN TRONG) ===== -->
+    <div class="modal-overlay" id="activationModal">
+        <div class="modal-box">
+            <button class="close" id="modalCloseBtn">✕</button>
+            <h2>⚡ KÍCH HOẠT</h2>
+            <div class="code-container" id="codeContainer"></div>
+            <div class="success-text" id="successText" style="display:none;">✅ KÍCH HOẠT THÀNH CÔNG!</div>
+            
+            <!-- Nút MỞ GAME trong modal -->
+            <button class="btn-open-game" id="modalOpenGameBtn">
+                <span class="game-icon">🎮</span>MỞ GAME
+                <span class="mode-text" id="modalGameMode">FF THƯỜNG</span>
+            </button>
+            
+            <!-- Nút đóng modal -->
+            <button class="btn-close-modal" id="modalCloseBottomBtn">✕ ĐÓNG</button>
+        </div>
+    </div>
+
+    <!-- ===== MÀN HÌNH KICK ===== -->
+    <div class="kick-overlay" id="kickOverlay">
+        <div class="kick-box">
+            <span class="icon" id="kickIcon">🚫</span>
+            <h2 id="kickTitle">KEY BỊ VÔ HIỆU</h2>
+            <p id="kickMessage">Key của bạn đã bị vô hiệu hóa bởi ADMIN.</p>
+            <button class="btn-back" id="kickBackBtn">🔄 VỀ TRANG ĐĂNG NHẬP</button>
+            <a class="tiktok-contact" href="https://www.tiktok.com/@appvip123" target="_blank">
+                🎵 Liên hệ TikTok @appvip123
+            </a>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  FIREBASE CONFIG
+        // ============================================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBYrCMOEwxyiAJkCdeH4pToU6F8qPnpy_Y",
+            authDomain: "aimlock-5d749.firebaseapp.com",
+            databaseURL: "https://aimlock-5d749-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "aimlock-5d749",
+            storageBucket: "aimlock-5d749.firebasestorage.app",
+            messagingSenderId: "863697481352",
+            appId: "1:863697481352:web:ed53cc97eedd919cab793d",
+            measurementId: "G-GYJP4SSZ2F"
+        };
+
+        let firebaseApp, firebaseDatabase;
+        let isFirebaseConnected = false;
+
+        try {
+            firebaseApp = firebase.initializeApp(firebaseConfig);
+            firebaseDatabase = firebase.database();
+            
+            const connectedRef = firebaseDatabase.ref('.info/connected');
+            connectedRef.on('value', (snap) => {
+                isFirebaseConnected = snap.val() === true;
+            });
+            isFirebaseConnected = true;
+        } catch (error) {
+            isFirebaseConnected = false;
+            console.error('Firebase init error:', error);
+        }
+
+        // ============================================================
+        //  KEY NHÚNG SẴN: 200 PRO (1 giờ) + 50 VIP (24 giờ) + 1 ADMIN (99999 ngày)
+        //  Trạng thái claim được lưu cục bộ trên trình duyệt.
+        // ============================================================
+        const EMBEDDED_AIMLOCK_KEYS = [{"key":"AIMLOCK-PRO-J5QD-J4F","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-755L-Q7B","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-BLDM-55H","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-Y23G-DNS","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-UFP6-PWJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QVCR-VTH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XYEY-XM4","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-Q5KU-532","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-LXQX-NF3","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-W6AB-KS7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NWNV-6BA","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XHEF-PMQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-96HC-KCE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-57RT-9MP","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5N9W-YU7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SF5V-P25","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QHVE-C55","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9JVL-SJH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-DH5N-FD2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-89KM-TYT","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-P2H6-L7C","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-YWHS-YAC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-ETLE-QAV","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PRG2-P74","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-M3M4-C7P","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-W63L-ZS9","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-V4QK-BKQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RPXE-LKX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-D9UC-DU8","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-WAJW-ZTU","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-39H7-ZMB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-FL32-VPM","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-M6R8-AYQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VEJP-K7Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XGEK-9JQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-U6A9-2A9","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9KXY-9AY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-CYH2-WLY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RY5S-9LF","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-DYWN-6YA","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-P5SF-LTA","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-BAY4-58L","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NH78-WGG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KB79-QSY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-EPEV-85E","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-JVS5-JGV","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SEXT-3JW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-7VHM-FBL","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-82GY-NP2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KUHX-PCR","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-LE3G-N99","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VXJE-DE5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-V9QH-8BA","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-REPM-2BH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-G24W-L3Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-TR7V-SR3","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-YJNY-Q86","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-L3ZD-PLE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-AG7Z-NGW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-M62G-V7A","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-HGAB-5CG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-FX57-VF2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-4VNP-TMH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RZE7-46L","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PDNB-XYZ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-U2BV-HCU","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-FWQM-QH3","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-8B22-UQU","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-MPM6-7TL","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-Y922-73S","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-6XY8-HYW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RQ4T-FVG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5ZYE-UMB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-WQYX-4BH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-8J48-Q4F","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XVXE-XAT","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-2PUW-WHY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9BZC-9TJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-68A4-C25","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-JMV4-QLJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-YLZ2-EX5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-CXDG-DWX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-26AZ-U83","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-UPUR-JAC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-EYXJ-JLU","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QNQ3-RMC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KZ73-Z5Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XEY6-Z2X","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-F3MA-YCM","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-R8RY-RZL","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5DZT-XGG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-T4EK-SBY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-8BD5-SCJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-6425-6HE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NFHN-HDS","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-B7V2-B3P","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-7WSA-MJA","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-HATZ-8YH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-FJEB-4BS","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-7RCB-U6Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-3MMJ-SBW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XC5S-J4C","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-T98F-KH7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QX39-794","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-N5VE-DJW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PLLQ-7S6","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-ULWN-E9A","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SJ56-497","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-GHWM-CWC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-WDN3-R2U","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5YSF-BDH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VEGR-KTH","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-TYH8-44R","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-E2LQ-P7N","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-HUDS-NKN","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-MSY2-KRR","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-TQCN-4V9","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RMXN-FN9","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-8UVA-SHL","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-78LT-6H4","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-V6JL-ZRW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-X6YA-B4Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KP7R-MVB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-JWAM-3B7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-24JL-A49","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-B9CA-7NU","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-ZPAA-NTQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-GR4M-VFR","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NATJ-JK2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SJ6A-8TX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PT53-FRE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-4568-5R4","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-WNNP-DHN","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QLJD-MZJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-DSXD-XBM","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-7MU7-4EV","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-6SAX-YE9","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-N6YB-B7Y","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-4Z5Z-YBN","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-A573-5CV","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-T45Q-JAX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-4LNS-V5T","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PUDW-R7M","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NU8S-5M7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XQDL-BNY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-UUYT-44D","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-986G-9ZG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VGH3-P9V","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SXU7-RS2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9CLS-HB4","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-BNXM-XT6","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RJC9-NJY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5T5Y-5HC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-U5CF-VFM","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-DFTT-LT7","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-6UFW-XB5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-TBHR-P3M","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-2ZKP-9FP","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-WECK-D3V","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PR3L-P5U","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-6DAE-M87","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-LZV9-EL5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SVSY-72K","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9SJE-2V2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-5RBU-LZD","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-TYE6-N3R","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KBK8-DER","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VE9U-J2V","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-ZMFZ-C4Z","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-RLZE-DS2","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-P7SA-7SB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-BHWB-VU4","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-QDUJ-BSN","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-EGA9-5DG","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-SNXH-2FX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-7Z5T-69V","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-522E-LQT","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-YPAA-NJB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-XUHP-Q4X","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KH9C-EFX","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-JSKB-B7B","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-PPE4-BS5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-3J7H-NVE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-362D-AUC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KPVH-5BJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-3ZS8-HBV","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-9V7C-7P5","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-VJK6-UXY","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-DQQD-3FB","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-2EHV-RAJ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-3BA6-2FE","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-23TA-5FW","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-NT8S-ZDQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-C227-Q5Q","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-3WH6-NST","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-U9SF-T3F","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-ADB9-3S6","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-KUH4-UZQ","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-2BT7-HRC","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-PRO-365D-U72","isVip":false,"durationMs":3600000},{"key":"AIMLOCK-VIP-ECZUK9","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-XQZWCE","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-L5Y7Y3","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-EQKNWH","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-GPKWUD","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-CHSP3Q","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-AAWUEV","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-UWUA89","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-HRM5L6","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-KQUSE6","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-G338R2","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-CH77M5","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-Q8X537","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-2KXHDQ","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-65FNFY","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-R5NNP7","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-US3KS4","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-BA8R2J","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-JVZTUF","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-F6797B","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-BZU2LH","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-EBJCUG","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-FYX3KS","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-P262EG","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-TQSXX4","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-W3JF8P","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-QEF37T","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-PQBC2W","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-KS24ZX","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-YED7QG","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-KQBX7S","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-KDLABE","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-578MMV","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-DRYZGB","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-244LYR","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-XND3F3","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-WWEZ6N","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-6EPPFX","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-8JEPHB","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-37QJCG","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-CY8Q67","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-GPNHV2","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-RLW5Z9","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-NJFTNC","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-W5TJYZ","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-7NUEFS","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-VYKJLS","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-82E3PP","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-VMQZPB","isVip":true,"durationMs":86400000},{"key":"AIMLOCK-VIP-BCCWEQ","isVip":true,"durationMs":86400000},{"key":"NAM MẮT MÈO","isVip":true,"isAdmin":true,"type":"admin","adminFinite":true,"durationMs":8639913600000}];
+
+        // ============================================================
+        //  MAIN APP - USER
+        // ============================================================
+        (function() {
+            "use strict";
+
+            const $ = id => document.getElementById(id);
+            const qsa = s => document.querySelectorAll(s);
+
+            function getDeviceId() {
+                let deviceId = localStorage.getItem('aimlock_device_id');
+                if (!deviceId) {
+                    const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+                    deviceId = 'DEV-';
+                    for (let i = 0; i < 16; i++) {
+                        deviceId += chars.charAt(Math.floor(Math.random() * chars.length));
+                        if ((i + 1) % 4 === 0 && i < 15) deviceId += '-';
+                    }
+                    localStorage.setItem('aimlock_device_id', deviceId);
+                }
+                return deviceId;
+            }
+
+            const DEVICE_ID = getDeviceId();
+            const BANNED_KEY = 'aimlock_banned_timestamp';
+
+            function showToast(msg, type) {
+                const t = $('toast');
+                t.textContent = msg;
+                t.className = 'toast' + (type ? ' ' + type : '');
+                t.classList.add('show');
+                clearTimeout(t._timer);
+                t._timer = setTimeout(() => t.classList.remove('show'), 2800);
+            }
+
+            function createSkulls() {
+                const container = document.getElementById('skullContainer');
+                const skulls = ['💀', '☠️', '💀', '☠️'];
+                for (let i = 0; i < 25; i++) {
+                    const skull = document.createElement('div');
+                    skull.className = 'skull';
+                    skull.textContent = skulls[i % skulls.length];
+                    skull.style.left = (Math.random() * 100) + '%';
+                    skull.style.fontSize = (16 + Math.random() * 30) + 'px';
+                    skull.style.animationDuration = (8 + Math.random() * 15) + 's';
+                    skull.style.animationDelay = (Math.random() * 20) + 's';
+                    container.appendChild(skull);
+                }
+            }
+            createSkulls();
+
+            let ffMode = localStorage.getItem('aimlock_ff_mode') || 'normal';
+            let selectedModule = localStorage.getItem('aimlock_selected_module') || 'aimlockhead';
+            let optimizeState = JSON.parse(localStorage.getItem('aimlock_optimize') ||
+                '{"sensitivity":true,"fps":true,"chongrung":true}');
+            let currentUser = null;
+            let currentKeyData = null;
+            let countdownTimer = null;
+            let firebaseListener = null;
+            let deviceBanListener = null;
+            let isLoggingOut = false;
+
+            function isKeyInvalid(keyData) {
+                if (!keyData) return true;
+                if (keyData.status === 'banned') return true;
+                if (keyData.status === 'disabled') return true;
+                if (keyData.status === 'expired') return true;
+                if ((keyData.isAdmin || keyData.type === 'admin') && !keyData.adminFinite) return false;
+                // Key moi chua kich hoat: thoi han chi bat dau tu lan nhan key dau tien.
+                if (!keyData.activatedAt && !keyData.expire) return false;
+                if (!keyData.expire) return false;
+                const expire = new Date(keyData.expire).getTime();
+                return !Number.isFinite(expire) || Date.now() >= expire;
+            }
+
+            // ============================================================
+            //  🚫 QUẢN LÝ BAN THIẾT BỊ (Admin ban → localStorage)
+            // ============================================================
+            function isDeviceBannedLocal() {
+                const banned = localStorage.getItem(BANNED_KEY);
+                if (!banned) return false;
+                try {
+                    const data = JSON.parse(banned);
+                    if (data.deviceId !== DEVICE_ID) return false;
+                    return true;
+                } catch (e) { return false; }
+            }
+
+            function markDeviceBannedLocal() {
+                localStorage.setItem(BANNED_KEY, JSON.stringify({
+                    timestamp: Date.now(),
+                    deviceId: DEVICE_ID,
+                    key: currentUser?.key || ''
+                }));
+            }
+
+            // Kiểm tra Firebase xem device có bị ban không
+            async function checkDeviceBannedFirebase() {
+                if (!isFirebaseConnected || !firebaseDatabase) return false;
+                try {
+                    const snap = await firebaseDatabase.ref('banned_devices/' + DEVICE_ID).once('value');
+                    return snap.exists();
+                } catch (e) { return false; }
+            }
+
+            // Listener realtime cho banned_devices
+            function startDeviceBanListener() {
+                if (!isFirebaseConnected || !firebaseDatabase) return;
+                if (deviceBanListener) deviceBanListener.off();
+
+                deviceBanListener = firebaseDatabase.ref('banned_devices/' + DEVICE_ID);
+                deviceBanListener.on('value', (snapshot) => {
+                    if (snapshot.exists() && !isLoggingOut) {
+                        markDeviceBannedLocal();
+                        showKickScreen(
+                            '⛔', 
+                            'THIẾT BỊ BỊ BAN', 
+                            'Thiết bị của bạn đã bị BAN bởi ADMIN do vi phạm quy định.'
+                        );
+                    }
+                });
+            }
+
+            // ============================================================
+            //  ⏱️ ĐẾM NGƯỢC
+            // ============================================================
+            function formatCountdown(ms) {
+                if (ms <= 0) return '00:00:00:00';
+                const totalSeconds = Math.floor(ms / 1000);
+                const days = Math.floor(totalSeconds / 86400);
+                const hours = Math.floor((totalSeconds % 86400) / 3600);
+                const minutes = Math.floor((totalSeconds % 3600) / 60);
+                const seconds = totalSeconds % 60;
+                const pad = n => String(n).padStart(2, '0');
+                return `${pad(days)}:${pad(hours)}:${pad(minutes)}:${pad(seconds)}`;
+            }
+
+            function getRemainingMs(keyData) {
+                if (!keyData) return 0;
+                if ((keyData.isAdmin || keyData.type === 'admin') && !keyData.adminFinite) return Infinity;
+                const expire = new Date(keyData.expire);
+                return expire.getTime() - Date.now();
+            }
+
+            function startCountdown() {
+                if (countdownTimer) clearInterval(countdownTimer);
+                updateCountdown();
+                countdownTimer = setInterval(updateCountdown, 1000);
+            }
+
+            function updateCountdown() {
+                if (!currentKeyData || isLoggingOut) return;
+
+                const cdBox = $('countdownBox');
+                const cdText = $('countdownText');
+                const progressFill = $('countdownProgressFill');
+                const progressCaption = $('countdownPercent');
+                const progressTrack = cdBox.querySelector('.countdown-progress');
+
+                if ((currentKeyData.isAdmin || currentKeyData.type === 'admin') && !currentKeyData.adminFinite) {
+                    cdText.textContent = '∞∞:∞∞:∞∞:∞∞';
+                    progressFill.style.width = '100%';
+                    progressCaption.textContent = 'Không giới hạn';
+                    progressTrack.setAttribute('aria-valuenow', '100');
+                    cdBox.classList.remove('warning', 'danger');
+                    return;
+                }
+
+                const remainingMs = getRemainingMs(currentKeyData);
+                const durationMs = Number(currentKeyData.durationMs) ||
+                    (Number(currentKeyData.expire) - Number(currentKeyData.activatedAt));
+                const safeDuration = Number.isFinite(durationMs) && durationMs > 0 ? durationMs : remainingMs;
+                const remainingPercent = Math.max(0, Math.min(100,
+                    safeDuration > 0 ? (remainingMs / safeDuration) * 100 : 0
+                ));
+
+                progressFill.style.width = remainingPercent.toFixed(2) + '%';
+                progressCaption.textContent = Math.ceil(remainingPercent) + '% thời gian';
+                progressTrack.setAttribute('aria-valuenow', String(Math.round(remainingPercent)));
+
+                if (remainingMs <= 0) {
+                    cdText.textContent = '00:00:00:00';
+                    progressFill.style.width = '0%';
+                    progressCaption.textContent = 'Đã hết hạn';
+                    cdBox.classList.add('danger');
+                    if (!currentKeyData.localEmbedded && currentKeyData.encryptedKey && firebaseDatabase) {
+                        firebaseDatabase.ref('keys/' + currentKeyData.encryptedKey + '/status').set('expired').catch(console.error);
+                    }
+                    showKickScreen('⏰', 'KEY HẾT HẠN', 'Key của bạn đã HẾT HẠN. Vui lòng nhập key mới.');
+                    return;
+                }
+
+                cdText.textContent = formatCountdown(remainingMs);
+                const totalSeconds = Math.floor(remainingMs / 1000);
+                cdBox.classList.remove('warning', 'danger');
+
+                if (totalSeconds <= 300) cdBox.classList.add('danger');
+                else if (totalSeconds <= 3600) cdBox.classList.add('warning');
+            }
+
+            // ============================================================
+            //  🔥 FIREBASE LISTENER cho KEY
+            // ============================================================
+            function startKeyListener(encryptedKey) {
+                if (!isFirebaseConnected || !firebaseDatabase) return;
+                if (firebaseListener) firebaseListener.off();
+
+                firebaseListener = firebaseDatabase.ref('keys/' + encryptedKey);
+                firebaseListener.on('value', (snapshot) => {
+                    const data = snapshot.val();
+                    
+                    if (!data) {
+                        if (!isLoggingOut) {
+                            markDeviceBannedLocal();
+                            showKickScreen('🚫', 'KEY ĐÃ BỊ XÓA', 'Key của bạn đã bị XÓA bởi ADMIN.');
+                        }
+                        return;
+                    }
+
+                    if (data.status === 'banned') {
+                        if (!isLoggingOut) {
+                            markDeviceBannedLocal();
+                            showKickScreen('⛔', 'KEY ĐÃ BỊ BAN', 'Key của bạn đã bị BAN bởi ADMIN.');
+                        }
+                        return;
+                    }
+
+                    if (data.status === 'disabled') {
+                        if (!isLoggingOut) {
+                            showKickScreen('🚫', 'KEY BỊ VÔ HIỆU', 'Key của bạn đã bị VÔ HIỆU HÓA bởi ADMIN.');
+                        }
+                        return;
+                    }
+
+                    // Cập nhật data realtime và kick ngay khi máy chủ báo hết hạn.
+                    currentKeyData = data;
+                    if (data.expire && Date.now() >= Number(data.expire)) {
+                        firebaseDatabase.ref('keys/' + encryptedKey + '/status').set('expired').catch(console.error);
+                        showKickScreen('⏰', 'KEY HẾT HẠN', 'Key của bạn đã HẾT HẠN. Vui lòng nhập key mới.');
+                        return;
+                    }
+                    updateCountdown();
+                });
+            }
+
+            // ============================================================
+            //  HIỂN THỊ MÀN HÌNH KICK
+            // ============================================================
+            function showKickScreen(icon, title, message) {
+                if (isLoggingOut) return;
+                isLoggingOut = true;
+                
+                if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+                if (firebaseListener) { firebaseListener.off(); firebaseListener = null; }
+                if (deviceBanListener) { deviceBanListener.off(); deviceBanListener = null; }
+                
+                localStorage.removeItem('aimlock_current_user');
+                currentUser = null;
+                currentKeyData = null;
+
+                $('kickIcon').textContent = icon;
+                $('kickTitle').textContent = title;
+                $('kickMessage').innerHTML = message + '<br><br>Vui lòng liên hệ TikTok để được hỗ trợ.';
+                $('kickOverlay').classList.add('show');
+            }
+
+            // ============================================================
+            //  XÁC THỰC KEY
+            // ============================================================
+            const LOCAL_KEY_STATE = 'aimlock_embedded_key_state_v1';
+
+            function readLocalKeyState() {
+                try { return JSON.parse(localStorage.getItem(LOCAL_KEY_STATE) || '{}'); }
+                catch (e) { return {}; }
+            }
+
+            function writeLocalKeyState(state) {
+                localStorage.setItem(LOCAL_KEY_STATE, JSON.stringify(state));
+            }
+
+            async function verifyKeyFromFirebase(inputKey) {
+                inputKey = String(inputKey || '').trim().toUpperCase();
+                const embedded = EMBEDDED_AIMLOCK_KEYS.find(item => item.key === inputKey);
+                if (embedded) {
+                    const state = readLocalKeyState();
+                    const saved = state[inputKey];
+                    return {
+                        ...embedded,
+                        encryptedKey: inputKey,
+                        localEmbedded: true,
+                        ...(saved || {})
+                    };
+                }
+                if (!isFirebaseConnected || !firebaseDatabase) {
+                    showToast('❌ Không kết nối được server!', 'error');
+                    return null;
+                }
+                try {
+                    // New key records use the key itself as their Firebase child name.
+                    const direct = await firebaseDatabase.ref('keys/' + inputKey).once('value');
+                    if (direct.exists()) {
+                        const directData = direct.val();
+                        if (directData && directData.key === inputKey) return directData;
+                    }
+                    // Backward compatibility with existing records stored under generated IDs.
+                    const snapshot = await firebaseDatabase.ref('keys').once('value');
+                    const data = snapshot.val();
+                    if (!data) return null;
+                    const allKeys = Object.values(data);
+                    return allKeys.find(k => k && k.key === inputKey) || null;
+                } catch (error) {
+                    console.error('Verify error:', error);
+                    return null;
+                }
+            }
+
+            // ============================================================
+            //  KÍCH HOẠT KEY
+            // ============================================================
+            async function activateKey(inputKey) {
+                inputKey = String(inputKey || '').trim().toUpperCase();
+                // Kiểm tra ban thiết bị local
+                if (isDeviceBannedLocal()) {
+                    showToast('⛔ Thiết bị này đã bị chặn!', 'error');
+                    showKickScreen('⛔', 'THIẾT BỊ BỊ CHẶN', 'Thiết bị này đã bị BAN. Không thể đăng nhập lại.');
+                    return false;
+                }
+
+                // Kiểm tra ban thiết bị trên Firebase
+                const isBannedFirebase = await checkDeviceBannedFirebase();
+                if (isBannedFirebase) {
+                    markDeviceBannedLocal();
+                    showKickScreen('⛔', 'THIẾT BỊ BỊ BAN', 'Thiết bị của bạn đã bị BAN bởi ADMIN.');
+                    return false;
+                }
+
+                const loginStatus = $('loginStatus');
+                loginStatus.textContent = '⏳ Đang xác thực key...';
+                loginStatus.className = 'status';
+
+                let keyData = await verifyKeyFromFirebase(inputKey);
+
+                if (!keyData) {
+                    showToast('❌ Key không tồn tại!', 'error');
+                    loginStatus.textContent = 'Key không tồn tại';
+                    loginStatus.className = 'status error';
+                    return false;
+                }
+
+                if (!keyData.encryptedKey) keyData.encryptedKey = keyData.key || inputKey;
+
+                if (keyData.status === 'banned') {
+                    markDeviceBannedLocal();
+                    showKickScreen('⛔', 'KEY ĐÃ BỊ BAN', 'Key này đã bị BAN bởi ADMIN.');
+                    return false;
+                }
+
+                if (keyData.status === 'disabled') {
+                    showKickScreen('🚫', 'KEY BỊ VÔ HIỆU', 'Key này đã bị VÔ HIỆU HÓA.');
+                    return false;
+                }
+
+                if (keyData.localEmbedded && keyData.deviceId && keyData.deviceId !== DEVICE_ID) {
+                    loginStatus.textContent = 'Key đã được kích hoạt trên thiết bị khác';
+                    loginStatus.className = 'status error';
+                    showToast('❌ Key chỉ dùng được trên thiết bị đã kích hoạt đầu tiên!', 'error');
+                    return false;
+                }
+
+                if (isKeyInvalid(keyData)) {
+                    loginStatus.textContent = 'Key đã hết hạn';
+                    loginStatus.className = 'status error';
+                    showToast('⏰ KEY ĐÃ HẾT HẠN!', 'error');
+                    return false;
+                }
+
+                // Key moi: dung transaction de chi mot thiet bi claim duoc key.
+                // Thoi han bat dau dung mot lan tai thoi diem claim dau tien.
+                if (keyData.localEmbedded && !keyData.activatedAt && !keyData.expire) {
+                    const state = readLocalKeyState();
+                    const existing = state[inputKey];
+                    if (existing && existing.deviceId && existing.deviceId !== DEVICE_ID) {
+                        loginStatus.textContent = 'Key đã được kích hoạt trên thiết bị khác';
+                        loginStatus.className = 'status error';
+                        showToast('❌ Key chỉ dùng được trên thiết bị đã kích hoạt đầu tiên!', 'error');
+                        return false;
+                    }
+                    if (existing && existing.expire && Date.now() >= Number(existing.expire)) {
+                        loginStatus.textContent = 'Key đã hết hạn';
+                        loginStatus.className = 'status error';
+                        showToast('⏰ KEY ĐÃ HẾT HẠN!', 'error');
+                        return false;
+                    }
+                    const activatedAt = Date.now();
+                    const claimed = {
+                        activatedAt,
+                        expire: activatedAt + Number(keyData.durationMs),
+                        deviceId: DEVICE_ID,
+                        deviceType: 'one',
+                        status: 'active'
+                    };
+                    state[inputKey] = claimed;
+                    writeLocalKeyState(state);
+                    keyData = { ...keyData, ...claimed };
+                } else if (keyData.durationMs && !keyData.activatedAt && !keyData.expire) {
+                    const keyRef = firebaseDatabase.ref('keys/' + keyData.encryptedKey);
+                    const claim = await keyRef.transaction((current) => {
+                        if (!current || current.status === 'banned' || current.status === 'disabled') return;
+                        // A key is claimable exactly once. Returning users are restored
+                        // from the saved session; entering the same key again is not a new claim.
+                        if (current.activatedAt || current.deviceId || current.expire) return;
+                        const activatedAt = Date.now();
+                        current.activatedAt = activatedAt;
+                        current.expire = activatedAt + Number(current.durationMs);
+                        current.deviceId = DEVICE_ID;
+                        current.deviceType = 'one';
+                        current.status = 'active';
+                        return current;
+                    }, undefined, false);
+                    const claimedData = claim.snapshot.val();
+                    if (!claimedData || claimedData.deviceId !== DEVICE_ID || !claimedData.activatedAt) {
+                        const latest = claimedData;
+                        if (latest && latest.expire && Date.now() >= Number(latest.expire)) {
+                            loginStatus.textContent = 'Key đã hết hạn';
+                            loginStatus.className = 'status error';
+                            showToast('⏰ KEY ĐÃ HẾT HẠN!', 'error');
+                        } else {
+                            loginStatus.textContent = 'Key đã được kích hoạt trên thiết bị khác';
+                            loginStatus.className = 'status error';
+                            showToast('❌ Key chỉ dùng được trên thiết bị đã kích hoạt đầu tiên!', 'error');
+                        }
+                        return false;
+                    }
+                    keyData = claimedData;
+                } else if (!keyData.localEmbedded && keyData.deviceType === 'one' && !keyData.isAdmin) {
+                    if (keyData.deviceId && keyData.deviceId !== DEVICE_ID) {
+                        showToast('❌ Key đã được kích hoạt trên máy khác!', 'error');
+                        loginStatus.textContent = 'Key đã dùng trên máy khác';
+                        loginStatus.className = 'status error';
+                        return false;
+                    }
+                    if (!keyData.deviceId) {
+                        await firebaseDatabase.ref('keys/' + keyData.encryptedKey + '/deviceId').set(DEVICE_ID);
+                        keyData.deviceId = DEVICE_ID;
+                    }
+                } else if (!keyData.localEmbedded && (keyData.deviceType === 'multi' || keyData.isAdmin)) {
+                    let deviceIds = keyData.deviceIds || [];
+                    if (!deviceIds.includes(DEVICE_ID)) {
+                        deviceIds.push(DEVICE_ID);
+                        await firebaseDatabase.ref('keys/' + keyData.encryptedKey + '/deviceIds').set(deviceIds);
+                    }
+                    keyData.deviceIds = deviceIds;
+                }
+
+                if (isKeyInvalid(keyData)) {
+                    loginStatus.textContent = 'Key đã hết hạn';
+                    loginStatus.className = 'status error';
+                    showToast('⏰ KEY ĐÃ HẾT HẠN!', 'error');
+                    return false;
+                }
+                if (!keyData.localEmbedded && firebaseDatabase) {
+                    await firebaseDatabase.ref('keys/' + keyData.encryptedKey + '/status').set('active');
+                }
+
+                currentUser = { key: keyData.key, encryptedKey: keyData.encryptedKey };
+                currentKeyData = keyData;
+                localStorage.setItem('aimlock_current_user', JSON.stringify(currentUser));
+
+                document.getElementById('loginScreen').hidden = true;
+                document.getElementById('mainApp').style.display = 'block';
+                updateUI();
+                startCountdown();
+                if (!keyData.localEmbedded) startKeyListener(keyData.encryptedKey);
+                startDeviceBanListener();
+
+                loginStatus.textContent = 'Kích hoạt thành công';
+                loginStatus.className = 'status success';
+
+                showToast('✅ Kích hoạt thành công!', 'success');
+                return true;
+            }
+
+            function updateUI() {
+                const isVip = currentKeyData?.isVip || false;
+                const isAdmin = currentKeyData?.isAdmin || currentKeyData?.type === 'admin';
+                
+                document.getElementById('userName').textContent = isAdmin ? '👑 ADMIN' : 'NAM VIP PRO';
+                document.getElementById('vipPlan').textContent = isAdmin ? '👑 ADMIN' : (isVip ? '💎 VIP PRO' : '🔑 KEY THƯỜNG');
+                
+                if (currentKeyData) {
+                    if (isAdmin && !currentKeyData.adminFinite) {
+                        document.getElementById('expireDate').textContent = 'HSD: VĨNH VIỄN';
+                    } else {
+                        const d = new Date(currentKeyData.expire);
+                        const pad = n => String(n).padStart(2, '0');
+                        document.getElementById('expireDate').textContent =
+                            `HSD: ${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+                    }
+                }
+
+                updateFFMode(ffMode);
+                selectModule(selectedModule);
+
+                document.querySelectorAll('.optimize-item').forEach(item => {
+                    const opt = item.dataset.opt;
+                    if (optimizeState[opt]) {
+                        item.classList.add('active');
+                        const s = item.querySelector('.status');
+                        if (s) s.textContent = 'ON';
+                    } else {
+                        item.classList.remove('active');
+                        const s = item.querySelector('.status');
+                        if (s) s.textContent = 'OFF';
+                    }
+                });
+            }
+
+            function updateFFMode(mode) {
+                const normalBtn = $('ffNormal');
+                const maxBtn = $('ffMax');
+                const display = $('ffModeDisplay');
+                const modalText = $('modalGameMode');
+
+                if (mode === 'max') {
+                    normalBtn.classList.remove('active');
+                    maxBtn.classList.add('active');
+                    display.textContent = '🔥 FF MAX';
+                    if (modalText) modalText.textContent = 'FF MAX';
+                } else {
+                    normalBtn.classList.add('active');
+                    maxBtn.classList.remove('active');
+                    display.textContent = '🎮 FF THƯỜNG';
+                    if (modalText) modalText.textContent = 'FF THƯỜNG';
+                }
+                ffMode = mode;
+                localStorage.setItem('aimlock_ff_mode', mode);
+            }
+
+            function selectModule(module) {
+                selectedModule = module;
+                localStorage.setItem('aimlock_selected_module', module);
+                qsa('.module-radio').forEach(item => {
+                    const mod = item.dataset.module;
+                    const badge = item.querySelector('.badge');
+                    if (mod === module) {
+                        item.classList.add('active');
+                        if (badge) badge.textContent = 'ACTIVE';
+                    } else {
+                        item.classList.remove('active');
+                        if (badge) badge.textContent = 'STANDBY';
+                    }
+                });
+            }
+
+            function toggleOptimize(opt) {
+                optimizeState[opt] = !optimizeState[opt];
+                localStorage.setItem('aimlock_optimize', JSON.stringify(optimizeState));
+                qsa('.optimize-item').forEach(item => {
+                    if (item.dataset.opt === opt) {
+                        item.classList.toggle('active');
+                        const s = item.querySelector('.status');
+                        if (s) s.textContent = optimizeState[opt] ? 'ON' : 'OFF';
+                    }
+                });
+            }
+
+            // ============================================================
+            //  🎮 MỞ GAME
+            // ============================================================
+            function openGame() {
+                const mode = ffMode;
+                const modeText = mode === 'max' ? 'FF MAX' : 'FF THƯỜNG';
+                
+                const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || 
+                              (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+                const isAndroid = /Android/.test(navigator.userAgent);
+                
+                // iOS
+                if (isIOS) {
+                    showToast('🎮 Đang mở ' + modeText + '...', 'success');
+                    if (mode === 'max') {
+                        window.location.href = 'freefiremax://';
+                    } else {
+                        window.location.href = 'freefire://';
+                    }
+                    return;
+                }
+                
+                // Android
+                if (isAndroid) {
+                    const packageName = mode === 'max' ? 'com.dts.freefiremax' : 'com.dts.freefireth';
+                    const playStoreUrl = 'https://play.google.com/store/apps/details?id=' + packageName;
+                    showToast('🎮 Đang mở ' + modeText + '...', 'success');
+                    
+                    const intentUrl = 'intent://launch/#Intent;' +
+                        'package=' + packageName + ';' +
+                        'S.browser_fallback_url=' + encodeURIComponent(playStoreUrl) + ';' +
+                        'end';
+                    
+                    try {
+                        const a = document.createElement('a');
+                        a.href = intentUrl;
+                        a.style.display = 'none';
+                        document.body.appendChild(a);
+                        a.click();
+                        setTimeout(() => { if (a.parentNode) document.body.removeChild(a); }, 1000);
+                    } catch (e) {
+                        window.location.href = intentUrl;
+                    }
+                    return;
+                }
+                
+                showToast('📱 Vui lòng mở trên điện thoại!', 'error');
+            }
+
+            function logout() {
+                isLoggingOut = true;
+                localStorage.removeItem('aimlock_current_user');
+                currentUser = null;
+                currentKeyData = null;
+                if (countdownTimer) { clearInterval(countdownTimer); countdownTimer = null; }
+                if (firebaseListener) { firebaseListener.off(); firebaseListener = null; }
+                if (deviceBanListener) { deviceBanListener.off(); deviceBanListener = null; }
+
+                document.getElementById('loginScreen').hidden = false;
+                document.getElementById('mainApp').style.display = 'none';
+                document.getElementById('activationModal').classList.remove('show');
+                document.getElementById('loginStatus').textContent = 'Nhập key để kích hoạt';
+                document.getElementById('loginStatus').className = 'status';
+
+                showToast('🚪 Đã đăng xuất');
+                isLoggingOut = false;
+            }
+
+            async function restoreSession() {
+                // Kiểm tra ban thiết bị local
+                if (isDeviceBannedLocal()) {
+                    $('loginStatus').textContent = 'Thiết bị đã bị chặn';
+                    $('loginStatus').className = 'status error';
+                    setTimeout(() => {
+                        showKickScreen('⛔', 'THIẾT BỊ BỊ CHẶN', 'Thiết bị này đã bị BAN. Không thể đăng nhập lại.');
+                    }, 500);
+                    return;
+                }
+
+                // Kiểm tra ban thiết bị Firebase
+                const isBannedFirebase = await checkDeviceBannedFirebase();
+                if (isBannedFirebase) {
+                    markDeviceBannedLocal();
+                    showKickScreen('⛔', 'THIẾT BỊ BỊ BAN', 'Thiết bị của bạn đã bị BAN bởi ADMIN.');
+                    return;
+                }
+
+                const savedUser = localStorage.getItem('aimlock_current_user');
+                if (!savedUser) return;
+
+                try {
+                    const user = JSON.parse(savedUser);
+                    if (!user.key) return;
+
+                    const keyData = await verifyKeyFromFirebase(user.key);
+                    
+                    if (keyData && keyData.status === 'banned') {
+                        markDeviceBannedLocal();
+                        showKickScreen('⛔', 'KEY ĐÃ BỊ BAN', 'Key của bạn đã bị BAN bởi ADMIN.');
+                        return;
+                    }
+                    
+                    if (!keyData) {
+                        localStorage.removeItem('aimlock_current_user');
+                        return;
+                    }
+                    if (isKeyInvalid(keyData)) {
+                        localStorage.removeItem('aimlock_current_user');
+                        showKickScreen('⏰', 'KEY HẾT HẠN', 'Key của bạn đã HẾT HẠN. Vui lòng nhập key mới.');
+                        return;
+                    }
+
+                    if (keyData.deviceId && keyData.deviceId !== DEVICE_ID) {
+                        localStorage.removeItem('aimlock_current_user');
+                        $('loginStatus').textContent = 'Key đã được kích hoạt trên thiết bị khác';
+                        $('loginStatus').className = 'status error';
+                        return;
+                    }
+
+                    currentUser = user;
+                    currentKeyData = keyData;
+                    document.getElementById('loginScreen').hidden = true;
+                    document.getElementById('mainApp').style.display = 'block';
+                    updateUI();
+                    startCountdown();
+                    if (!keyData.localEmbedded) startKeyListener(keyData.encryptedKey);
+                    startDeviceBanListener();
+                } catch (e) {
+                    localStorage.removeItem('aimlock_current_user');
+                }
+            }
+
+            function init() {
+                restoreSession();
+
+                $('activateBtn').onclick = async function() {
+                    const input = $('keyInput');
+                    const key = input.value.trim();
+                    if (!key) {
+                        showToast('⚠️ Vui lòng nhập key!', 'error');
+                        return;
+                    }
+                    await activateKey(key);
+                };
+
+                $('keyInput').onkeydown = function(e) {
+                    if (e.key === 'Enter') $('activateBtn').click();
+                };
+
+                $('kickBackBtn').onclick = function() {
+                    if (isDeviceBannedLocal()) {
+                        showToast('⛔ Thiết bị đã bị chặn vĩnh viễn!', 'error');
+                        return;
+                    }
+                    $('kickOverlay').classList.remove('show');
+                    isLoggingOut = false;
+                    document.getElementById('loginScreen').hidden = false;
+                    document.getElementById('mainApp').style.display = 'none';
+                    document.getElementById('keyInput').value = '';
+                    document.getElementById('loginStatus').textContent = 'Nhập key để kích hoạt';
+                    document.getElementById('loginStatus').className = 'status';
+                };
+
+                // ===== NÚT KÍCH HOẠT DUY NHẤT - MỞ MODAL =====
+                $('activateCodeBtn').onclick = function() {
+                    if (!currentUser) {
+                        showToast('⚠️ Vui lòng kích hoạt key trước!', 'error');
+                        return;
+                    }
+                    showActivationCode();
+                };
+
+                // ===== NÚT MỞ GAME TRONG MODAL =====
+                $('modalOpenGameBtn').onclick = function() {
+                    if (currentUser) openGame();
+                };
+
+                // Đóng modal
+                $('modalCloseBtn').onclick = function() {
+                    $('activationModal').classList.remove('show');
+                };
+                $('modalCloseBottomBtn').onclick = function() {
+                    $('activationModal').classList.remove('show');
+                };
+                $('activationModal').addEventListener('click', function(e) {
+                    if (e.target === this) this.classList.remove('show');
+                });
+
+                qsa('.module-radio').forEach(item => {
+                    item.onclick = function() {
+                        const mod = this.dataset.module;
+                        if (mod !== selectedModule) selectModule(mod);
+                    };
+                });
+
+                qsa('.optimize-item').forEach(item => {
+                    item.onclick = function() { toggleOptimize(this.dataset.opt); };
+                });
+
+                $('ffNormal').onclick = function() { if (ffMode !== 'normal') updateFFMode('normal'); };
+                $('ffMax').onclick = function() { if (ffMode !== 'max') updateFFMode('max'); };
+
+                $('statOnlineCard').onclick = function() { showToast('👥 128 người online'); };
+                $('statKeysCard').onclick = function() { showToast('🔑 Hệ thống đang hoạt động'); };
+                $('statTodayCard').onclick = function() { showToast('📊 12 lượt kích hoạt hôm nay'); };
+
+                document.getElementById('topbarLogoutBtn').onclick = function() {
+                    if (confirm('Bạn có chắc muốn đăng xuất?')) logout();
+                };
+            }
+
+            function showActivationCode() {
+                const modal = document.getElementById('activationModal');
+                const container = document.getElementById('codeContainer');
+                container.innerHTML = '';
+
+                const header = [
+                    '// ============================================',
+                    '//  🚀 AIMLOCK ACTIVATION PROTOCOL v3.2.1',
+                    '//  ⚡ STATUS: EXECUTING...',
+                    '//  🔑 KEY: ' + (currentUser ? currentUser.key : 'N/A'),
+                    '//  🖥️ DEVICE: ' + DEVICE_ID,
+                    '//  📦 MODULE: ' + selectedModule.toUpperCase(),
+                    '// ============================================',
+                    ''
+                ];
+
+                const randomLines = [
+                    '[+] Initializing exploit module...',
+                    '[+] Scanning for vulnerabilities...',
+                    '[+] Injecting payload at 0x7f8b4c...',
+                    '[+] Bypassing firewall rules...',
+                    '[+] Connection established on port 4444',
+                    '[+] System compromised!'
+                ];
+
+                const allLines = [...header, ...randomLines];
+                allLines.forEach((line) => {
+                    const div = document.createElement('div');
+                    div.className = 'line';
+                    div.textContent = line;
+                    container.appendChild(div);
+                });
+
+                setTimeout(() => {
+                    const successDiv = document.createElement('div');
+                    successDiv.className = 'line';
+                    successDiv.textContent = '✅ KÍCH HOẠT THÀNH CÔNG!';
+                    successDiv.style.color = '#4ade80';
+                    successDiv.style.fontWeight = 'bold';
+                    successDiv.style.fontSize = '16px';
+                    container.appendChild(successDiv);
+                    document.getElementById('successText').style.display = 'block';
+                }, allLines.length * 280 + 500);
+
+                modal.classList.add('show');
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', init);
+            } else {
+                init();
+            }
+
+        })();
+    </script>
+
+</body>
+</html>
